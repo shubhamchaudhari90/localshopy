@@ -66,8 +66,16 @@ namespace localshopyNew.Controllers
         {
             string? email = User.FindFirstValue(ClaimTypes.Email);
 
+
             if (string.IsNullOrEmpty(email)) { email = string.Empty; }
-            var products = await _customerService.GetProductsByCategories(categories, email);
+
+            Guid location = _sessionService.GetLocation();
+            if (location == Guid.Empty)
+            {
+                return RedirectToAction(nameof(Location));
+            }
+
+            var products = await _customerService.GetProductsByCategories(categories, email, location);
 
             return PartialView("_ProductListPartial", products);
         }
@@ -94,7 +102,7 @@ namespace localshopyNew.Controllers
 
         public async Task<List<Category>> GetCategotiesByLocation()
         {
-            List<Category>? categories = new List<Category>();
+            List<Category>? categories = [];
 
             // Get location from session
             Guid location = _sessionService.GetLocation();
@@ -108,11 +116,11 @@ namespace localshopyNew.Controllers
 
             if (categories == null || categories.Count <= 0)
             {
-                return new List<Category>();
+                return [];
             }
 
             // Shuffle the list randomly
-            categories = categories.OrderBy(c => Guid.NewGuid()).ToList();
+            categories = [.. categories.OrderBy(c => Guid.NewGuid())];
 
             return categories;
         }

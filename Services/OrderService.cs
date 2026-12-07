@@ -48,7 +48,6 @@ namespace localshopyNew.Services
             return await _context.Orders.AsNoTracking().Include(o => o.OrderItems).FirstOrDefaultAsync(o => o.Id == id);
         }
 
-
         public async Task<List<Order>> GetAllOrdersByShopId(Guid shopId)
         {
             TimeZoneInfo istZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
@@ -71,7 +70,7 @@ namespace localshopyNew.Services
             return orders;
         }
 
-        public async Task<List<Order>> PlaceOrder(string emailId, Guid locationId, string flatNumber, string wing, string mobileNumber)
+        public async Task<List<Order>> PlaceOrder(string emailId, Guid locationId, string flatNumber, string wing, string mobileNumber, string societyAddress = "")
         {
             TimeZoneInfo istZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
             DateTime today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, istZone).Date;
@@ -91,6 +90,9 @@ namespace localshopyNew.Services
             if (location == null)
                 return new();
 
+            var allIndiaLocation = await _context.Locations.FirstOrDefaultAsync(x => x.Name == "All India");
+            allIndiaLocation ??= new Location() { Name = "Test", Id = locationId };
+
             var products = await (
                 from cart in _context.Carts
                 join p in _context.Products on cart.ProductId equals p.Id
@@ -103,7 +105,7 @@ namespace localshopyNew.Services
                       && shop.IsOpen
                       && shop.AccountValidTill.Date >= DateTime.Today
                       && c.IsActive
-                      && shop.ServedLocations.Contains(locationId)
+                      && (shop.ServedLocations.Contains(locationId) || shop.ServedLocations.Contains(allIndiaLocation.Id))
                 select new CartViewModel
                 {
                     ShopId = shop.Id,
@@ -111,6 +113,7 @@ namespace localshopyNew.Services
                     ShopNumber = shop.ShopNumber,
                     ProductId = p.Id,
                     ProductName = pm.ProductName,
+                    ProductDescription = string.IsNullOrEmpty(p.Description) ? "" : p.Description,
                     ProductMasterId = pm.Id,
                     CategoryId = c.Id,
                     CategoryName = c.Name,
@@ -121,7 +124,9 @@ namespace localshopyNew.Services
                     DiscountValidFrom = p.DiscountValidFrom,
                     DiscountValidTill = p.DiscountValidTill,
                     Type = p.Type,
-                    ShopContactNumber = $"{shop.PhoneNo}, {shop.AlternateNumber}"
+                    ShopContactNumber = $"{shop.PhoneNo}, {shop.AlternateNumber}",
+                    PackSize = p.PackSize,
+                    Unit = p.Unit
                 }
             )
             .AsNoTracking()
@@ -142,6 +147,7 @@ namespace localshopyNew.Services
 
             foreach (var shopGroup in products.GroupBy(x => new { x.ShopId, x.ShopName, x.ShopNumber, x.ShopContactNumber }))
             {
+                var society = string.IsNullOrWhiteSpace(societyAddress) ? $"{location.Name}, {location.Address}" : societyAddress;
                 var count = orderCountByShop.GetValueOrDefault(shopGroup.Key.ShopName, 0) + 1;
 
                 // Calculate subtotal FIRST
@@ -163,10 +169,10 @@ namespace localshopyNew.Services
                     CustomerMobileNumber = mobileNumber,
                     Wing = wing,
                     FlatNumber = flatNumber,
-                    Society = location.Name,
+                    Society = string.IsNullOrWhiteSpace(societyAddress) ? location.Name : societyAddress,
 
-                    BillingAddress = $"Flat no.: {flatNumber}, Wing: {wing}, Society: {location.Name}, {location.Address}",
-                    ShippingAddress = $"Flat no.: {flatNumber}, Wing: {wing}, Society: {location.Name}, {location.Address}",
+                    BillingAddress = $"Flat no.: {flatNumber}, Wing: {wing}, Society: {society}",
+                    ShippingAddress = $"Flat no.: {flatNumber}, Wing: {wing}, Society: {society}",
 
                     PaymentMethod = "CASH/UPI",
 
@@ -194,11 +200,14 @@ namespace localshopyNew.Services
                         OrderId = order.Id,
                         ProductId = p.ProductId,
                         ProductName = p.ProductName,
+                        ProductDescription = p.ProductDescription,
                         Quantity = p.Quantity,
                         UnitPrice = p.FinalPrice,
                         TotalPrice = p.FinalPrice * p.Quantity,
                         Type = p.Type,
                         ImageFileName = p.ImageFileName,
+                        PackSize = p.PackSize,
+                        Unit = p.Unit
                     })
                 );
             }
@@ -448,7 +457,6 @@ namespace localshopyNew.Services
             return rowsUpdated > 0;
         }
 
-
         public async Task<List<string>> GetToken(Guid orderID)
         {
             return await (
@@ -456,7 +464,7 @@ namespace localshopyNew.Services
                 join d in _context.UserDevices.AsNoTracking()
                 on o.EmailId equals d.EmailId
                 where o.Id == orderID
-                select d.FcmToken).ToListAsync();
+                select d.FcmToken).Distinct().ToListAsync();
         }
 
         public async Task<List<ShopkeeperNotificationViewModel>> GetShopkeeperTokens(List<Guid> orderIds)
@@ -472,7 +480,27 @@ namespace localshopyNew.Services
                 {
                     FcmToken = device.FcmToken,
                     OrderNumber = order.OrderNumber
-                }).ToListAsync();
+                }).Distinct().ToListAsync();
+        }
+
+        public async Task<string> GetSuperAdminTokens()
+        {
+            var isAdminNotificationAvailable = await _context.Flags.FirstOrDefaultAsync(x => x.Key.Equals("AdminNotificationAvailable", StringComparison.OrdinalIgnoreCase));
+
+            if (isAdminNotificationAvailable == null || isAdminNotificationAvailable.Value != "true")
+                return string.Empty;
+
+            string? token = string.Empty;
+
+            token = await (
+                from device in _context.UserDevices
+                where device.EmailId == "shubham.chaudhari06@gmail.com"
+                select device.FcmToken).FirstOrDefaultAsync();
+
+            if (token == null)
+                return string.Empty;
+
+            return token;
         }
 
         public async Task<List<Order>> GetAllOrdersForAdmin()

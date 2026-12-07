@@ -316,6 +316,25 @@ namespace localshopyNew.Migrations
                     b.ToTable("ErrorLogs");
                 });
 
+            modelBuilder.Entity("localshopyNew.Models.Flag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Flags");
+                });
+
             modelBuilder.Entity("localshopyNew.Models.Location", b =>
                 {
                     b.Property<Guid>("Id")
@@ -338,6 +357,32 @@ namespace localshopyNew.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Locations");
+                });
+
+            modelBuilder.Entity("localshopyNew.Models.LoggedInUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EmailId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LoggedInTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LoggedInType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LoggedInUsers");
                 });
 
             modelBuilder.Entity("localshopyNew.Models.Order", b =>
@@ -446,6 +491,13 @@ namespace localshopyNew.Migrations
                     b.Property<Guid>("OrderId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("PackSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProductDescription")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ProductId")
                         .HasColumnType("TEXT");
 
@@ -463,6 +515,10 @@ namespace localshopyNew.Migrations
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int>("UnitPrice")
@@ -527,6 +583,9 @@ namespace localshopyNew.Migrations
                     b.Property<bool>("IsAvailable")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("PackSize")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Price")
                         .HasColumnType("INTEGER");
 
@@ -540,6 +599,10 @@ namespace localshopyNew.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -656,6 +719,10 @@ namespace localshopyNew.Migrations
 
                     b.Property<int>("ShopNumber")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("TagLine")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

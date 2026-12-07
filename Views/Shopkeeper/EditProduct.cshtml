@@ -43,6 +43,52 @@
                     <input asp-for="Type" type="text" class="form-control" readonly disabled />
                 </div>
 
+                <div class="mb-3">
+                    <label asp-for="PackSize" class="form-label">PackSize</label>
+                    <input asp-for="PackSize"
+                           class="form-control"
+                           id="txtQuantity"
+                           maxlength="5"
+                           inputmode="numeric"
+                           pattern="[0-9]+"
+                           min="1"
+                           max="10000"
+                           step="1"
+                           onkeydown="return ['e','E','+','-','.'].includes(event.key) ? false : true;" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Unit" class="form-label">Unit</label>
+                    <select id="ddlUnit" asp-for="Unit" class="form-select" required>
+                        <option value="">-- Select Unit --</option>
+
+                        <!-- Weight -->
+                        <option value="Kg">Kilogram (Kg)</option>
+                        <option value="Gram">Gram (g)</option>
+
+                        <!-- Volume -->
+                        <option value="Liter">Liter (L)</option>
+                        <option value="Milliliter">Milliliter (ml)</option>
+
+                        <!-- Count -->
+                        <option value="Piece">Piece</option>
+                        <option value="Pack">Pack</option>
+                        <option value="Packet">Packet</option>
+                        <option value="Box">Box</option>
+                        <option value="Bottle">Bottle</option>
+                        <option value="Dozen">Dozen</option>
+
+                        <!-- Length -->
+                        <option value="Meter">Meter (m)</option>
+                        <option value="Centimeter">Centimeter (cm)</option>
+                        <option value="Foot">Foot (ft)</option>
+
+                        <!-- Area -->
+                        <option value="SquareFoot">Square Foot (sq ft)</option>
+                        <option value="SquareMeter">Square Meter (sq m)</option>
+                    </select>
+                </div>
+
                 <!-- Description -->
                 <div class="mb-3">
                     <label asp-for="Description" class="form-label">Description <span class="text-danger">*</span></label>

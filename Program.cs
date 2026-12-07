@@ -1,12 +1,9 @@
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using localshopyNew.Data;
-using localshopyNew.Middleware;
-using localshopyNew.Models;
 using localshopyNew.Services;
 using localshopyNew.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -127,10 +124,12 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IEncodingService, EncodingService>();
-builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IBlockedUserService, BlockedUserService>();
 builder.Services.AddScoped<ILogErrorsService, LogErrorsService>();
+builder.Services.AddScoped<IFlagService, FlagService>();
 
+builder.Services.AddScoped<SqliteBackupService>();
 
 var app = builder.Build();
 
@@ -164,46 +163,49 @@ using (var scope = app.Services.CreateScope())
 // ERROR HANDLING + STATIC FILES
 // =======================
 
-// Global Exception Handler
-app.UseExceptionHandler(errorApp =>
-{
-    errorApp.Run(async context =>
-    {
-        var exceptionFeature = context.Features.Get<IExceptionHandlerPathFeature>();
+//// Global Exception Handler
+//app.UseExceptionHandler(errorApp =>
+//{
+//    errorApp.Run(async context =>
+//    {
+//        var exceptionFeature = context.Features.Get<IExceptionHandlerPathFeature>();
 
-        if (exceptionFeature?.Error != null)
-        {
-            try
-            {
-                using var scope = context.RequestServices.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<AppDBContext>();
+//        if (exceptionFeature?.Error != null)
+//        {
+//            try
+//            {
+//                using var scope = context.RequestServices.CreateScope();
+//                var db = scope.ServiceProvider.GetRequiredService<AppDBContext>();
 
-                var ex = exceptionFeature.Error;
+//                var ex = exceptionFeature.Error;
 
-                var log = new ErrorLog
-                {
-                    Message = ex.Message,
-                    StackTrace = ex.StackTrace,
-                    Path = exceptionFeature.Path,
-                    Method = context.Request.Method,
-                    CreatedAt = DateTime.UtcNow
-                };
+//                var log = new ErrorLog
+//                {
+//                    Message = ex.Message,
+//                    StackTrace = ex.StackTrace + " || " + ex.InnerException + "" + ex.Message,
+//                    Path = exceptionFeature.Path,
+//                    Method = context.Request.Method,
+//                    CreatedAt = DateTime.UtcNow
+//                };
 
-                db.ErrorLogs.Add(log);
-                await db.SaveChangesAsync();
-            }
-            catch
-            {
-                // Avoid crashing if logging fails
-            }
-        }
+//                db.ErrorLogs.Add(log);
+//                await db.SaveChangesAsync();
 
-        context.Response.StatusCode = 500;
-        context.Response.ContentType = "application/json";
+//                context.Response.Clear();
+//                context.Response.Redirect("/Account/Logout");
+//            }
+//            catch
+//            {
+//                // Avoid crashing if logging fails
+//            }
+//        }
 
-        await context.Response.WriteAsync("{\"error\":\"Internal Server Error\"}");
-    });
-});
+//        context.Response.StatusCode = 500;
+//        context.Response.ContentType = "application/json";
+
+//        await context.Response.WriteAsync("{\"error\":\"Internal Server Error\"}");
+//    });
+//});
 
 // Optional: HTTPS redirection
 app.UseHttpsRedirection();
@@ -217,14 +219,19 @@ app.UseHttpsRedirection();
 app.UseHttpsRedirection();
 
 // Add middleware early in pipeline
-app.UseMiddleware<GlobalExceptionMiddleware>();
+//app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.UseStaticFiles();
 
-//app.UseExceptionHandler("/Home/Error");
-//app.UseHsts();
-//app.UseExceptionHandler("/Error/500");
-//app.UseStatusCodePagesWithReExecute("/Error/{0}");
+//app.UseStatusCodePages(async context =>
+//{
+//    var response = context.HttpContext.Response;
+
+//    if (response.StatusCode == StatusCodes.Status404NotFound)
+//    {
+//        context.HttpContext.Response.Redirect("/Account/Logout");
+//    }
+//});
 
 // =======================
 // PIPELINE

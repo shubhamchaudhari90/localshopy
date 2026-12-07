@@ -6,14 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace localshopyNew.Services
 {
-    public class CartService : ICartService
+    public class CartService(AppDBContext context) : ICartService
     {
-        private readonly AppDBContext _context;
-
-        public CartService(AppDBContext context)
-        {
-            _context = context;
-        }
+        private readonly AppDBContext _context = context;
 
         public async Task<bool> AddProductToCart(string productName, string shopName, string emailId)
         {
@@ -31,10 +26,10 @@ namespace localshopyNew.Services
 
                         if (!isExists)
                         {
-                            Cart cart = new Cart() { EmailId = emailId, ProductId = product.Id, Quantity = 1 };
+                            Cart cart = new() { EmailId = emailId, ProductId = product.Id, Quantity = 1 };
                             await _context.Carts.AddAsync(cart);
                             int rows = await _context.SaveChangesAsync();
-                            bool result = rows > 0 ? true : false;
+                            bool result = rows > 0;
                             return result;
                         }
                     }
@@ -58,7 +53,10 @@ namespace localshopyNew.Services
 
         public async Task<List<CartViewModel>> GetCartDetails(string emailId, Guid locationId)
         {
-            List<CartViewModel> products = new List<CartViewModel>();
+            List<CartViewModel> products = [];
+
+            var allIndiaLocation = await _context.Locations.FirstOrDefaultAsync(x => x.Name == "All India");
+            allIndiaLocation ??= new Location() { Name = "Test", Id = locationId };
 
             products = await
                 (
@@ -82,7 +80,7 @@ namespace localshopyNew.Services
                 && shop.IsOpen
                 && shop.AccountValidTill.Date >= DateTime.Today
                 && (c == null || c.IsActive) // ✅ preserve LEFT JOIN
-                && shop.ServedLocations.Contains(locationId)
+                && (shop.ServedLocations.Contains(locationId) || shop.ServedLocations.Contains(allIndiaLocation.Id))
 
                 orderby shop.Name, cart.CreatedAt
 
@@ -94,6 +92,8 @@ namespace localshopyNew.Services
                     CategoryId = c != null ? c.Id : Guid.Empty,
                     ShopName = shop.Name,
                     ProductName = pm.ProductName,
+                    PackSize = p.PackSize,
+                    Unit = p.Unit,
                     ImageFileName = p.ImageFileName,
                     Quantity = cart.Quantity == 0 ? 1 : cart.Quantity,
                     Price = p.Price,
@@ -111,6 +111,8 @@ namespace localshopyNew.Services
                     x.ShopName,
                     x.ProductName,
                     x.ImageFileName,
+                    x.PackSize,
+                    x.Unit,
                     x.Price,
                     x.Discount,
                     x.DiscountValidFrom,
@@ -126,6 +128,8 @@ namespace localshopyNew.Services
                     ShopName = g.Key.ShopName,
                     ProductName = g.Key.ProductName,
                     ImageFileName = g.Key.ImageFileName,
+                    PackSize = g.Key.PackSize,
+                    Unit = g.Key.Unit,
                     Quantity = g.Max(x => x.Quantity),
                     Price = g.Key.Price,
                     Discount = g.Key.Discount,
